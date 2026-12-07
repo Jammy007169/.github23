@@ -25,43 +25,45 @@
 
 ---
 
-## 2. วิธีใส่โค้ดลง Keil (ทำครั้งเดียว)
+## 2. วิธีรันใน Keil
 
-### 2.1 เริ่มจากโปรเจกต์แม่แบบของแล็บ
-ใช้**โปรเจกต์แม่แบบ F407 แบบไลบรารีมาตรฐาน**ที่แล็บมีอยู่และ compile ผ่านแล้ว (เช่น "新建工程模板-库函数版本") ในนั้นจะมีไฟล์เหล่านี้อยู่แล้ว:
-- `startup_stm32f40_41xxx.s`
-- `system_stm32f4xx.c`
-- โฟลเดอร์ไลบรารี `FWLIB` (`stm32f4xx_xxx.c`)
+### โครงสร้างโฟลเดอร์
+```
+alarm_clock/
+ ├─ Project/AlarmClock.uvprojx   ← ไฟล์โปรเจกต์ Keil (ดับเบิลคลิกไฟล์นี้)
+ ├─ USER/  SYSTEM/  HARDWARE/     ← โค้ดของกลุ่ม
+ ├─ CORE/                         ← startup + system (ของ ST)
+ └─ FWLIB/                        ← ไลบรารีมาตรฐาน STM32F4 V1.8.0 (ของ ST)
+```
 
-### 2.2 คัดลอกไฟล์
-คัดลอกโฟลเดอร์ `USER`, `SYSTEM`, `HARDWARE` จากโปรเจกต์นี้ไปทับในโปรเจกต์แม่แบบ
+### วิธีหลัก: เปิดโปรเจกต์สำเร็จรูป
+1. คัดลอกโฟลเดอร์ `alarm_clock` **ทั้งโฟลเดอร์**ไปไว้ในคอมที่แล็บ (อย่าแยกไฟล์ออกมา)
+2. ดับเบิลคลิก **`Project/AlarmClock.uvprojx`** → Keil จะเปิดขึ้นมา
+3. กด **Build** (F7) → ด้านล่างต้องขึ้น `0 Error(s)`
+4. ต่อบอร์ดกับคอม แล้วกด **Download** (F8)
+5. กดปุ่ม Reset บนบอร์ด แล้วเปิดโปรแกรม Serial (ดูข้อ 3)
 
-### 2.3 ⚠️ ลบไฟล์ที่ชื่อซ้ำออกจากโปรเจกต์
-ถ้าแม่แบบ (เช่นของ 正点原子) มีไฟล์ต่อไปนี้ ต้อง**เอาออกจากโปรเจกต์** แล้วใช้ไฟล์ของเราแทน:
-- `main.c` ของแม่แบบ
-- `delay.c`, `usart.c`, `sys.c` ในโฟลเดอร์ SYSTEM ของแม่แบบ
-- ใน `stm32f4xx_it.c` ให้**ลบหรือ comment ฟังก์ชัน `SysTick_Handler`** ทิ้ง (ใช้ตัวที่อยู่ใน `delay.c` ของเรา)
-
-ถ้าไม่ลบ จะ compile ไม่ผ่านพร้อม error `multiply defined`
-
-### 2.4 เพิ่มไฟล์ใน Keil (Manage Project Items)
-| Group | ไฟล์ |
+### ถ้าเจอปัญหาตอนเปิด หรือตอน Build / Download
+| อาการ | วิธีแก้ |
 |---|---|
-| USER | `main.c`, `command.c` |
-| SYSTEM | `clock.c`, `delay.c`, `usart.c` |
-| HARDWARE | `led.c`, `timer.c`, `key.c`, `rtc.c`, `myiic.c`, `at24c02.c` |
-| FWLIB | `stm32f4xx_rcc.c`, `stm32f4xx_gpio.c`, `stm32f4xx_usart.c`, `stm32f4xx_rtc.c`, `stm32f4xx_tim.c`, `stm32f4xx_exti.c`, `stm32f4xx_pwr.c`, `stm32f4xx_syscfg.c`, `stm32f4xx_flash.c`, `misc.c` |
+| ถามหา Device / Pack หรือขึ้นว่า `STM32F407ZGTx not found` | Options for Target (ไอคอนไม้กายสิทธิ์) → แท็บ **Device** → เลือก **STM32F407ZGTx** (หรือรุ่นตามชิปบนบอร์ด) |
+| `compiler version 5 not available` หรือไม่มี ARMCC V5 | แท็บ **Target** → ARM Compiler เลือก **Use default compiler version 6** แล้วแท็บ **Asm** → Assembler Option เลือก **armasm (Arm Syntax)** |
+| Download ไม่ได้ (`No ST-LINK detected`, `No target connected`) | แท็บ **Debug** → เลือกตัวดาวน์โหลดตามที่แล็บใช้ (ST-Link / J-Link / CMSIS-DAP) → กด **Settings** → แท็บ Flash Download ติ๊ก **Reset and Run** |
+| comment ภาษาจีนเป็นตัวอักษรแปลก ๆ | Edit → Configuration → Editor → Encoding เลือก **Encode in UTF-8 without signature** แล้วเปิดไฟล์ใหม่ |
 
-### 2.5 ตั้งค่า Options for Target (ไอคอนไม้กายสิทธิ์)
-1. แท็บ **Target** → ติ๊ก **Use MicroLIB** (ไม่ติ๊ก printf จะทำให้โปรแกรมค้าง)
-2. แท็บ **C/C++** → ช่อง **Define** ใส่:
-   ```
-   STM32F40_41xxx,USE_STDPERIPH_DRIVER,HSE_VALUE=8000000
-   ```
-3. แท็บ **C/C++** → **Include Paths** เพิ่ม `USER`, `SYSTEM`, `HARDWARE` (และโฟลเดอร์ FWLIB/inc, CORE ตามแม่แบบ)
+ตั้งค่าที่ใส่ไว้ในโปรเจกต์ให้แล้ว (ไม่ต้องแก้):
+- Define: `USE_STDPERIPH_DRIVER,STM32F40_41xxx,HSE_VALUE=8000000`
+- Use MicroLIB: เปิดแล้ว (จำเป็นสำหรับ printf)
+- `system_stm32f4xx.c` แก้ `PLL_M = 8` ให้ตรงกับคริสตัล 8 MHz แล้ว
+- สร้างไฟล์ `.hex` ให้ด้วย (ใน `Project/Objects/`) เผื่อแล็บใช้โปรแกรมอัปโหลดผ่านสาย USB อย่าง FlyMcu
 
-### 2.6 ให้ comment ภาษาจีนแสดงถูก
-ไฟล์บันทึกเป็น UTF-8: **Edit → Configuration → Editor → Encoding** เลือก **Encode in UTF-8 without signature** แล้วปิดและเปิดไฟล์ใหม่
+### วิธีสำรอง: ใช้โปรเจกต์แม่แบบของแล็บ
+ถ้าเปิดโปรเจกต์ข้างบนแล้วแก้ไม่ได้ ให้เปิด**โปรเจกต์แม่แบบ F407 แบบไลบรารีมาตรฐาน**ที่แล็บมีและ compile ผ่านอยู่แล้ว จากนั้น:
+1. คัดลอกโฟลเดอร์ `USER`, `SYSTEM`, `HARDWARE` ของเราไปใส่
+2. **เอาไฟล์ที่ชื่อซ้ำของแม่แบบออก**: `main.c`, `delay.c`, `usart.c`, `sys.c` และลบฟังก์ชัน `SysTick_Handler` ใน `stm32f4xx_it.c` (ถ้าไม่ลบจะ error `multiply defined`)
+3. เพิ่มไฟล์ `.c` ของเราทั้ง 11 ไฟล์ และไลบรารี `stm32f4xx_rcc/gpio/usart/rtc/tim/exti/pwr/syscfg/flash.c`, `misc.c`
+4. Options → C/C++ → Define เพิ่ม `HSE_VALUE=8000000` และ Include Paths เพิ่ม `USER`, `SYSTEM`, `HARDWARE`
+5. แท็บ Target ติ๊ก **Use MicroLIB**
 
 ---
 
@@ -107,8 +109,8 @@
 ## 5. ปัญหาที่พบบ่อย
 | อาการ / ข้อความ | สาเหตุ | วิธีแก้ |
 |---|---|---|
-| `#error "请在 Keil ... HSE_VALUE=8000000"` | ไม่ได้ใส่ HSE_VALUE | ทำข้อ 2.5 ข้อ 2 |
-| `multiply defined: SysTick_Handler` / `delay_ms` | ไฟล์ซ้ำกับแม่แบบ | ทำข้อ 2.3 |
+| `#error "请在 Keil ... HSE_VALUE=8000000"` | ใช้วิธีสำรองแล้วไม่ได้ใส่ HSE_VALUE | ทำวิธีสำรองข้อ 4 |
+| `multiply defined: SysTick_Handler` / `delay_ms` | ใช้วิธีสำรองแล้วมีไฟล์ซ้ำกับแม่แบบ | ทำวิธีสำรองข้อ 2 |
 | คอมไม่ขึ้นอะไรเลย หรือโปรแกรมค้าง | ไม่ได้ติ๊ก MicroLIB หรือตั้ง baud ผิด | ติ๊ก MicroLIB, ตั้ง 115200 |
 | ตัวอักษรในคอมเพี้ยน | ความเร็วสัญญาณนาฬิกาไม่ตรง | ตรวจว่าคริสตัลบนบอร์ดเป็น 8 MHz |
 | `Warning: AT24C02 not found` | บอร์ดไม่มี AT24C02 หรือขาไม่ตรง | ดู schematic แล้วแก้ขาใน `myiic.c` |
