@@ -5,18 +5,32 @@
  */
 #include "led.h"
 
-void LED_Init(void)
+#if LED_ACTIVE_LOW
+  #define LED_LEVEL(on)  ((on) ? Bit_RESET : Bit_SET)
+#else
+  #define LED_LEVEL(on)  ((on) ? Bit_SET : Bit_RESET)
+#endif
+
+static void gpio_out(GPIO_TypeDef *port, uint16_t pin)
 {
     GPIO_InitTypeDef gpio;
 
-    RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOF, ENABLE);
-
-    gpio.GPIO_Pin   = LED0_PIN | LED1_PIN | BEEP_PIN;
+    gpio.GPIO_Pin   = pin;
     gpio.GPIO_Mode  = GPIO_Mode_OUT;      /* 通用输出 */
     gpio.GPIO_OType = GPIO_OType_PP;      /* 推挽 */
     gpio.GPIO_PuPd  = GPIO_PuPd_NOPULL;
     gpio.GPIO_Speed = GPIO_Speed_2MHz;    /* LED/蜂鸣器不需要高速 */
-    GPIO_Init(LED_PORT, &gpio);
+    GPIO_Init(port, &gpio);
+}
+
+void LED_Init(void)
+{
+    RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOA | RCC_AHB1Periph_GPIOB |
+                           RCC_AHB1Periph_GPIOF, ENABLE);
+
+    gpio_out(LED0_PORT, LED0_PIN);
+    gpio_out(LED1_PORT, LED1_PIN);
+    gpio_out(BEEP_PORT, BEEP_PIN);
 
     LED0_Set(0);
     LED1_Set(0);
@@ -25,23 +39,20 @@ void LED_Init(void)
 
 void LED0_Set(uint8_t on)
 {
-    if (on) GPIO_ResetBits(LED_PORT, LED0_PIN);   /* 低电平亮 */
-    else    GPIO_SetBits(LED_PORT, LED0_PIN);
+    GPIO_WriteBit(LED0_PORT, LED0_PIN, LED_LEVEL(on));
 }
 
 void LED1_Set(uint8_t on)
 {
-    if (on) GPIO_ResetBits(LED_PORT, LED1_PIN);
-    else    GPIO_SetBits(LED_PORT, LED1_PIN);
+    GPIO_WriteBit(LED1_PORT, LED1_PIN, LED_LEVEL(on));
 }
 
 void LED0_Toggle(void)
 {
-    GPIO_ToggleBits(LED_PORT, LED0_PIN);
+    GPIO_ToggleBits(LED0_PORT, LED0_PIN);
 }
 
 void BEEP_Set(uint8_t on)
 {
-    if (on) GPIO_SetBits(LED_PORT, BEEP_PIN);     /* 高电平响 */
-    else    GPIO_ResetBits(LED_PORT, BEEP_PIN);
+    GPIO_WriteBit(BEEP_PORT, BEEP_PIN, on ? Bit_SET : Bit_RESET);   /* 高电平响 */
 }

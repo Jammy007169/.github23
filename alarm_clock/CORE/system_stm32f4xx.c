@@ -368,8 +368,9 @@
 /************************* PLL Parameters *************************************/
 #if defined(STM32F40_41xxx) || defined(STM32F427_437xx) || defined(STM32F429_439xx) || defined(STM32F401xx) || defined(STM32F469_479xx)
  /* PLL_VCO = (HSE_VALUE or HSI_VALUE / PLL_M) * PLL_N */
- /* [AlarmClock] board crystal is 8MHz, so PLL_M = 8 (ST default 25 is for 25MHz) */
- #define PLL_M      8
+ /* [AlarmClock] PLL_M = HSE in MHz, so the VCO input is always 1 MHz.
+    (lab board: 25 MHz crystal -> PLL_M = 25; 8 MHz crystal -> PLL_M = 8) */
+ #define PLL_M      (HSE_VALUE / 1000000)
 #elif defined(STM32F412xG) || defined(STM32F413_423xx) || defined (STM32F446xx)
  #define PLL_M      8
 #elif defined (STM32F410xx) || defined (STM32F411xE)

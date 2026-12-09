@@ -4,8 +4,8 @@
  * @author  成员2
  *
  * 时钟树:
- *   HSE 8MHz -> PLL (M=8, N=336, P=2, Q=7)
- *   SYSCLK = 8MHz / 8 * 336 / 2 = 168MHz
+ *   HSE 25MHz -> PLL (M=25, N=336, P=2, Q=7)     (实验箱核心板晶振 25MHz)
+ *   SYSCLK = 25MHz / 25 * 336 / 2 = 168MHz
  *   HCLK  = 168MHz (AHB)
  *   PCLK1 =  42MHz (APB1, 定时器时钟 84MHz)
  *   PCLK2 =  84MHz (APB2, 定时器时钟 168MHz)
@@ -13,7 +13,7 @@
 #include "clock.h"
 #include <stdio.h>
 
-#define HSE_PLL_M   8
+#define HSE_PLL_M   (HSE_VALUE / 1000000)   /* VCO 输入 = 1MHz */
 #define HSE_PLL_N   336
 #define HSE_PLL_P   2
 #define HSE_PLL_Q   7
@@ -46,7 +46,16 @@ uint8_t Clock_Init(void)
     /* 5. 配置并打开 PLL */
     RCC_PLLConfig(RCC_PLLSource_HSE, HSE_PLL_M, HSE_PLL_N, HSE_PLL_P, HSE_PLL_Q);
     RCC_PLLCmd(ENABLE);
-    while (RCC_GetFlagStatus(RCC_FLAG_PLLRDY) == RESET);
+    {   /* PLL 超时保护: 晶振频率不符时不再死等, 退回 HSI 继续运行 */
+        uint32_t t = 0x200000;
+        while (RCC_GetFlagStatus(RCC_FLAG_PLLRDY) == RESET) {
+            if (--t == 0) {
+                RCC_PLLCmd(DISABLE);
+                SystemCoreClockUpdate();
+                return 1;
+            }
+        }
+    }
 
     /* 6. 提高频率之前先设置 Flash 等待周期 (168MHz/3.3V 需要 5WS) */
     FLASH_SetLatency(FLASH_Latency_5);

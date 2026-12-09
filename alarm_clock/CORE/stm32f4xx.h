@@ -140,9 +140,12 @@
   */           
 #if defined(STM32F40_41xxx) || defined(STM32F427_437xx)  || defined(STM32F429_439xx) || defined(STM32F401xx) || \
     defined(STM32F410xx) || defined(STM32F411xE) || defined(STM32F469_479xx)
- #if !defined  (HSE_VALUE) 
-  #define HSE_VALUE    ((uint32_t)25000000) /*!< Value of the External oscillator in Hz */
- #endif /* HSE_VALUE */
+ /* [AlarmClock] The lab board crystal is 25 MHz. Force it here so a stale
+    -DHSE_VALUE=8000000 in the project options cannot break the PLL setup. */
+ #ifdef HSE_VALUE
+  #undef HSE_VALUE
+ #endif
+ #define HSE_VALUE    ((uint32_t)25000000) /*!< Value of the External oscillator in Hz */
 #elif defined (STM32F412xG) || defined(STM32F413_423xx) || defined(STM32F446xx)
  #if !defined  (HSE_VALUE) 
   #define HSE_VALUE    ((uint32_t)8000000) /*!< Value of the External oscillator in Hz */

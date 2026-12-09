@@ -12,7 +12,7 @@
 | `HARDWARE/rtc.c/.h` | **RTC** | นับเวลาจริง, Alarm A ปลุกทุกวัน, interrupt ผ่าน EXTI line 17 | คนที่ 1 |
 | `HARDWARE/myiic.c/.h` | **I2C** | I2C แบบซอฟต์แวร์ (bit-bang) บน PB8/PB9 | คนที่ 1 |
 | `HARDWARE/at24c02.c/.h` | **I2C** | อ่าน/เขียน EEPROM AT24C02 และบันทึกเวลาปลุก (ปิดไฟแล้วไม่หาย) | คนที่ 1 |
-| `SYSTEM/clock.c/.h` | **RCC** | ตั้งความเร็วระบบเป็น 168 MHz (HSE 8MHz → PLL) | คนที่ 2 |
+| `SYSTEM/clock.c/.h` | **RCC** | ตั้งความเร็วระบบเป็น 168 MHz (HSE 25MHz → PLL) | คนที่ 2 |
 | `SYSTEM/delay.c/.h` | **SysTick** | interrupt ทุก 1 ms, `delay_ms`, `delay_us`, `millis()` | คนที่ 2 |
 | `HARDWARE/timer.c/.h` | **TIM3** | interrupt ทุก 100 ms: กะพริบ LED และทำจังหวะเสียงออด | คนที่ 2 |
 | `HARDWARE/led.c/.h` | **GPIO** | LED0, LED1, ออด | คนที่ 2 |
@@ -54,7 +54,7 @@ alarm_clock/
 ตั้งค่าที่ใส่ไว้ในโปรเจกต์ให้แล้ว (ไม่ต้องแก้):
 - Define: `USE_STDPERIPH_DRIVER,STM32F40_41xxx,HSE_VALUE=8000000`
 - Use MicroLIB: เปิดแล้ว (จำเป็นสำหรับ printf)
-- `system_stm32f4xx.c` แก้ `PLL_M = 8` ให้ตรงกับคริสตัล 8 MHz แล้ว
+- `system_stm32f4xx.c` แก้ `PLL_M = HSE_VALUE/1000000` (คริสตัลบนบอร์ดแลปคือ 25 MHz) แล้ว
 - สร้างไฟล์ `.hex` ให้ด้วย (ใน `Project/Objects/`) เผื่อแล็บใช้โปรแกรมอัปโหลดผ่านสาย USB อย่าง FlyMcu
 
 ### วิธีสำรอง: ใช้โปรเจกต์แม่แบบของแล็บ
@@ -112,7 +112,7 @@ alarm_clock/
 | `#error "请在 Keil ... HSE_VALUE=8000000"` | ใช้วิธีสำรองแล้วไม่ได้ใส่ HSE_VALUE | ทำวิธีสำรองข้อ 4 |
 | `multiply defined: SysTick_Handler` / `delay_ms` | ใช้วิธีสำรองแล้วมีไฟล์ซ้ำกับแม่แบบ | ทำวิธีสำรองข้อ 2 |
 | คอมไม่ขึ้นอะไรเลย หรือโปรแกรมค้าง | ไม่ได้ติ๊ก MicroLIB หรือตั้ง baud ผิด | ติ๊ก MicroLIB, ตั้ง 115200 |
-| ตัวอักษรในคอมเพี้ยน | ความเร็วสัญญาณนาฬิกาไม่ตรง | ตรวจว่าคริสตัลบนบอร์ดเป็น 8 MHz |
+| ตัวอักษรในคอมเพี้ยน | ความเร็วสัญญาณนาฬิกาไม่ตรง | ตรวจว่าคริสตัลบนบอร์ดเป็น 25 MHz (ค่าใน stm32f4xx.h) |
 | `Warning: AT24C02 not found` | บอร์ดไม่มี AT24C02 หรือขาไม่ตรง | ดู schematic แล้วแก้ขาใน `myiic.c` |
 | `Warning: LSE failed, RTC uses LSI` | คริสตัล 32.768 kHz ไม่ทำงาน | ยังใช้งานได้ แต่เวลาจะคลาดเล็กน้อย |
 | กดปุ่มแล้วไม่มีอะไรเกิดขึ้น | ขาปุ่มไม่ตรงบอร์ด | ดู schematic แล้วแก้ขาใน `key.c` |
